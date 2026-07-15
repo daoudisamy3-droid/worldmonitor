@@ -1,0 +1,485 @@
+<title>Soutenance — Samy Daoudi · IA générative & performance des ingénieurs d'affaires</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  /* =========================================================
+     SYSTÈME DE DESIGN
+     Palette : bleu nuit corporate + cuivre. Serif académique.
+     Thème clair/sombre piloté par tokens.
+     ========================================================= */
+  :root {
+    --paper:   #f5f6f8;
+    --surface: #ffffff;
+    --ink:     #101b2d;
+    --ink-2:   #33425a;
+    --muted:   #6b7688;
+    --line:    #d9dee6;
+    --line-2:  #e9ecf1;
+    --navy:    #172c4a;
+    --navy-2:  #223a5e;
+    --accent:  #b5701f;   /* cuivre */
+    --accent-2:#c67a32;
+    --accent-wash: rgba(181,112,31,0.10);
+    --danger-wash: rgba(181,112,31,0.07);
+    --neutral-wash: rgba(23,44,74,0.05);
+    --shadow: 0 24px 60px -30px rgba(16,27,45,0.45);
+
+    --font-display: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', Menlo, monospace;
+
+    --stage-max: 1180px;
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper:   #0b1422;
+      --surface: #101d31;
+      --ink:     #eef2f8;
+      --ink-2:   #b9c3d4;
+      --muted:   #8492a8;
+      --line:    #23344f;
+      --line-2:  #1a2942;
+      --navy:    #0e1c30;
+      --navy-2:  #1a3050;
+      --accent:  #d68b3e;
+      --accent-2:#e09a4f;
+      --accent-wash: rgba(214,139,62,0.14);
+      --danger-wash: rgba(214,139,62,0.10);
+      --neutral-wash: rgba(255,255,255,0.05);
+      --shadow: 0 24px 70px -30px rgba(0,0,0,0.7);
+      color-scheme: dark;
+    }
+  }
+  /* Toggle explicite du viewer : doit gagner dans les deux sens */
+  :root[data-theme="light"] {
+    --paper:#f5f6f8; --surface:#ffffff; --ink:#101b2d; --ink-2:#33425a; --muted:#6b7688;
+    --line:#d9dee6; --line-2:#e9ecf1; --navy:#172c4a; --navy-2:#223a5e;
+    --accent:#b5701f; --accent-2:#c67a32; --accent-wash:rgba(181,112,31,0.10);
+    --danger-wash:rgba(181,112,31,0.07); --neutral-wash:rgba(23,44,74,0.05);
+    --shadow:0 24px 60px -30px rgba(16,27,45,0.45); color-scheme:light;
+  }
+  :root[data-theme="dark"] {
+    --paper:#0b1422; --surface:#101d31; --ink:#eef2f8; --ink-2:#b9c3d4; --muted:#8492a8;
+    --line:#23344f; --line-2:#1a2942; --navy:#0e1c30; --navy-2:#1a3050;
+    --accent:#d68b3e; --accent-2:#e09a4f; --accent-wash:rgba(214,139,62,0.14);
+    --danger-wash:rgba(214,139,62,0.10); --neutral-wash:rgba(255,255,255,0.05);
+    --shadow:0 24px 70px -30px rgba(0,0,0,0.7); color-scheme:dark;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--paper);
+    color: var(--ink);
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* ---------- DECK & SLIDES ---------- */
+  .deck { position: fixed; inset: 0; }
+  .slide {
+    position: absolute; inset: 0;
+    display: grid; place-items: center;
+    padding: clamp(28px, 5vh, 64px) clamp(28px, 6vw, 96px) clamp(64px, 9vh, 96px);
+    opacity: 0; visibility: hidden;
+    transition: opacity .5s ease, visibility .5s;
+    pointer-events: none;
+  }
+  .slide.is-active { opacity: 1; visibility: visible; pointer-events: auto; }
+  .stage { width: 100%; max-width: var(--stage-max); margin: 0 auto; }
+
+  /* Révélation en cascade des éléments à l'entrée */
+  [data-anim] {
+    opacity: 0; transform: translateY(16px);
+    transition: opacity .6s cubic-bezier(.2,.7,.2,1), transform .6s cubic-bezier(.2,.7,.2,1);
+    transition-delay: var(--d, 0s);
+    will-change: opacity, transform;
+  }
+  .slide.is-active [data-anim] { opacity: 1; transform: none; }
+  [data-anim="fade"] { transform: none; }
+  [data-anim="left"]  { transform: translateX(-22px); }
+  [data-anim="right"] { transform: translateX(22px); }
+  .slide.is-active [data-anim="left"],
+  .slide.is-active [data-anim="right"] { transform: none; }
+
+  /* ---------- COMPOSANTS TYPO ---------- */
+  .eyebrow {
+    font-size: clamp(11px, 1.15vw, 13px);
+    letter-spacing: .22em; text-transform: uppercase;
+    font-weight: 600; color: var(--accent);
+    display: inline-flex; align-items: center; gap: .7em;
+  }
+  .eyebrow::before {
+    content: ""; width: 28px; height: 1px; background: var(--accent); display: inline-block;
+  }
+  h1, h2, h3 { font-family: var(--font-display); font-weight: 700; line-height: 1.08; text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+  .kicker-num { font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
+  p { line-height: 1.55; }
+  .lead { font-size: clamp(16px, 1.7vw, 20px); color: var(--ink-2); line-height: 1.5; }
+  .legend {
+    font-family: var(--font-display); font-style: italic;
+    color: var(--muted); font-size: clamp(14px, 1.5vw, 18px);
+  }
+
+  /* ================= SLIDE 1 — TITRE ================= */
+  .title-slide .stage { text-align: center; position: relative; }
+  .frame-ticks { position: absolute; inset: 0; pointer-events: none; }
+  .title-eyebrow { justify-content: center; margin-bottom: clamp(22px, 4vh, 40px); }
+  .title-main {
+    font-size: clamp(30px, 4.4vw, 60px);
+    line-height: 1.12; max-width: 20ch; margin: 0 auto;
+  }
+  .title-main .em { color: var(--accent); font-style: italic; }
+  .title-sub {
+    margin: clamp(20px, 3.2vh, 30px) auto 0;
+    max-width: 52ch; font-size: clamp(15px, 1.7vw, 20px);
+    color: var(--ink-2); line-height: 1.5;
+  }
+  .title-rule { width: 64px; height: 2px; background: var(--accent); margin: clamp(26px,4vh,40px) auto; border: 0; }
+
+  .id-band {
+    display: flex; flex-direction: column; gap: 6px; align-items: center;
+    font-size: clamp(13px, 1.4vw, 16px);
+  }
+  .id-name { font-family: var(--font-display); font-weight: 700; font-size: clamp(17px,1.9vw,22px); color: var(--ink); }
+  .id-line { color: var(--ink-2); }
+  .id-line .dot { color: var(--line); margin: 0 .55em; }
+  .id-meta { color: var(--muted); font-size: clamp(12px,1.25vw,14px); margin-top: 2px; }
+  .id-date { color: var(--accent); font-weight: 600; }
+
+  .supervisors {
+    position: absolute; left: 0; right: 0; bottom: calc(-1 * clamp(18px,4vh,34px));
+    display: flex; justify-content: center; gap: clamp(18px,3vw,40px); flex-wrap: wrap;
+    font-size: clamp(11px, 1.2vw, 13px); color: var(--muted);
+  }
+  .supervisors b { color: var(--ink-2); font-weight: 600; }
+  .sup-label { text-transform: uppercase; letter-spacing: .14em; font-size: .82em; color: var(--accent); margin-right: .5em; }
+
+  /* Logos */
+  .logos { position: absolute; top: clamp(22px,4vh,40px); left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 clamp(4px,2vw,20px); }
+  .logo-slot {
+    font-family: var(--font-display); font-weight: 700; letter-spacing: .02em;
+    font-size: clamp(15px,1.6vw,19px); color: var(--ink);
+    display: inline-flex; align-items: baseline; gap: .35em;
+  }
+  .logo-slot small { font-family: var(--font-sans); font-weight: 600; font-size: .5em; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+
+  /* ================= SLIDE 2 — PLAN ================= */
+  .plan-head { margin-bottom: clamp(22px, 4vh, 40px); }
+  .plan-title { font-size: clamp(26px, 3.4vw, 44px); margin-top: 12px; }
+  .plan-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: clamp(10px,1.6vw,18px) clamp(24px,4vw,56px);
+  }
+  .plan-item {
+    display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: clamp(12px,1.4vw,18px);
+    padding: clamp(12px,1.7vh,18px) 0; border-top: 1px solid var(--line);
+  }
+  .plan-num {
+    font-family: var(--font-mono); font-weight: 600; color: var(--accent);
+    font-size: clamp(15px,1.7vw,20px); font-variant-numeric: tabular-nums;
+  }
+  .plan-label { font-family: var(--font-display); font-weight: 600; font-size: clamp(16px,1.8vw,22px); color: var(--ink); line-height: 1.2; }
+  .plan-legend { margin-top: clamp(24px,4vh,40px); display: flex; align-items: center; gap: 14px; }
+  .plan-legend .arrow { color: var(--accent); font-size: 1.3em; }
+
+  /* ================= SLIDE 3 — ACCROCHE ================= */
+  .hook-top { max-width: 62ch; }
+  .hook-accroche { font-family: var(--font-display); font-size: clamp(18px, 2.2vw, 28px); line-height: 1.32; color: var(--ink); font-weight: 600; }
+  .hook-accroche .u { background: linear-gradient(transparent 62%, var(--accent-wash) 62%); }
+
+  .tension {
+    display: grid; grid-template-columns: 1fr auto 1fr; align-items: stretch;
+    gap: clamp(14px,2vw,26px); margin: clamp(22px,4vh,38px) 0;
+  }
+  .t-col {
+    border: 1px solid var(--line); border-radius: 14px; padding: clamp(16px,2.2vh,24px) clamp(18px,2vw,26px);
+    background: var(--surface); box-shadow: var(--shadow);
+  }
+  .t-col.pressure { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); background: linear-gradient(180deg, var(--danger-wash), var(--surface)); }
+  .t-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .t-tag { font-size: clamp(10px,1.1vw,12px); text-transform: uppercase; letter-spacing: .16em; font-weight: 700; color: var(--muted); }
+  .t-col.pressure .t-tag { color: var(--accent); }
+  .t-title { font-family: var(--font-display); font-size: clamp(15px,1.7vw,20px); font-weight: 700; color: var(--ink); line-height: 1.2; }
+  .t-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .t-list li { display: flex; gap: 10px; align-items: flex-start; font-size: clamp(13px,1.45vw,16px); color: var(--ink-2); line-height: 1.4; }
+  .t-list li::before { content: ""; flex: 0 0 auto; width: 6px; height: 6px; margin-top: .5em; border-radius: 50%; background: var(--muted); }
+  .t-col.pressure .t-list li::before { background: var(--accent); }
+  .t-mid { display: grid; place-items: center; }
+  .t-vs {
+    width: clamp(44px,4vw,58px); height: clamp(44px,4vw,58px); border-radius: 50%;
+    display: grid; place-items: center; border: 1px solid var(--line);
+    background: var(--surface); color: var(--muted); font-weight: 700; font-size: clamp(12px,1.2vw,14px);
+    text-transform: uppercase; letter-spacing: .08em;
+  }
+  .hook-bascule {
+    text-align: center; max-width: 68ch; margin: 0 auto;
+    font-size: clamp(15px,1.7vw,19px); color: var(--ink-2); line-height: 1.45;
+  }
+  .hook-bascule b { color: var(--ink); font-weight: 600; }
+  .hook-bascule .rq { color: var(--accent); font-weight: 700; }
+
+  @media (max-width: 720px) {
+    .plan-grid { grid-template-columns: 1fr; }
+    .tension { grid-template-columns: 1fr; }
+    .t-mid { display: none; }
+  }
+
+  /* ================= PLACEHOLDER (temps 4→6) ================= */
+  .ph .stage { text-align: center; }
+  .ph-num { font-family: var(--font-mono); color: var(--accent); letter-spacing: .1em; }
+  .ph-title { font-size: clamp(24px,3vw,40px); margin: 14px 0 18px; }
+  .ph-note {
+    display: inline-block; margin-top: 8px; padding: 10px 18px; border: 1px dashed var(--line);
+    border-radius: 999px; color: var(--muted); font-size: clamp(12px,1.3vw,15px);
+  }
+  .ph-sub { color: var(--ink-2); max-width: 60ch; margin: 0 auto; }
+
+  /* ================= CHROME (UI présentateur) ================= */
+  .progress {
+    position: fixed; left: 0; top: 0; height: 3px; width: 0%;
+    background: var(--accent); z-index: 40; transition: width .45s ease;
+  }
+  .hud {
+    position: fixed; z-index: 40; bottom: clamp(14px,2.5vh,22px);
+    display: flex; align-items: center; gap: 14px; color: var(--muted);
+    font-size: 13px; font-family: var(--font-mono); font-variant-numeric: tabular-nums;
+  }
+  .hud.left  { left: clamp(18px,3vw,32px); }
+  .hud.right { right: clamp(18px,3vw,32px); }
+  .hud .sep { color: var(--line); }
+  .counter b { color: var(--ink); }
+  .btn {
+    appearance: none; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+    width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: 14px;
+    display: grid; place-items: center; transition: border-color .2s, color .2s, background .2s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .deck-title-mini {
+    position: fixed; top: clamp(14px,2.5vh,20px); right: clamp(18px,3vw,32px); z-index: 40;
+    font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted);
+  }
+  .hint {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: clamp(14px,2.5vh,22px); z-index: 40;
+    color: var(--muted); font-size: 12px; letter-spacing: .04em; opacity: .9;
+    transition: opacity .6s ease;
+  }
+  .hint kbd {
+    font-family: var(--font-mono); background: var(--surface); border: 1px solid var(--line);
+    border-radius: 5px; padding: 1px 6px; color: var(--ink-2); font-size: 11px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-anim], .slide, .progress { transition: none !important; }
+    [data-anim] { transform: none !important; opacity: 1 !important; }
+  }
+</style>
+
+<div class="progress" id="progress"></div>
+<div class="deck-title-mini">IA générative &amp; performance commerciale · IDRAC MBA2</div>
+
+<main class="deck" id="deck">
+
+  <!-- ===================== SLIDE 1 — TITRE ===================== -->
+  <section class="slide title-slide" aria-label="Page de titre">
+    <div class="stage">
+      <!-- LOGOS : remplacer par vos fichiers si disponibles -->
+      <div class="logos" data-anim="fade" style="--d:.05s">
+        <span class="logo-slot">IDRAC <small>Business School</small></span>
+        <span class="logo-slot">HIGH<span style="color:var(--accent)">NORMA</span></span>
+      </div>
+
+      <span class="eyebrow title-eyebrow" data-anim="fade" style="--d:.15s">Soutenance professionnelle · MBA2 Ingénierie d'Affaires</span>
+
+      <h1 class="title-main" data-anim style="--d:.28s">
+        En quoi l'intégration de l'<span class="em">IA générative</span> dans le cycle commercial des ESN améliore-t-elle la performance des ingénieurs d'affaires&nbsp;?
+      </h1>
+
+      <p class="title-sub" data-anim style="--d:.5s">
+        Le cas de <b>HIGHNORMA</b>, BU <b>HIGHSYS</b> — infrastructure IT pour grands comptes bancaires.
+      </p>
+
+      <hr class="title-rule" data-anim="fade" style="--d:.62s" />
+
+      <div class="id-band" data-anim style="--d:.72s">
+        <span class="id-name">Samy Daoudi</span>
+        <span class="id-line">MBA2 Ingénierie d'Affaires <span class="dot">•</span> IDRAC Business School</span>
+        <!-- DATE : à renseigner dès que le campus fixe le créneau (fenêtre 31 août – 18 septembre). Retirer le crochet. -->
+        <span class="id-meta">Soutenance professionnelle <span class="dot">•</span> <span class="id-date">[ date à confirmer — sept. ]</span></span>
+      </div>
+
+      <div class="supervisors" data-anim="fade" style="--d:.9s">
+        <span><span class="sup-label">Suiveur de mémoire</span> <b>Théo Gilly</b></span>
+        <span><span class="sup-label">Tuteur entreprise</span> <b>Mladen Stojanovic</b></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SLIDE 2 — PLAN ===================== -->
+  <section class="slide" aria-label="Plan de la présentation">
+    <div class="stage">
+      <div class="plan-head">
+        <span class="eyebrow" data-anim="fade" style="--d:.05s">Fil directeur</span>
+        <h2 class="plan-title" data-anim style="--d:.15s">Plan de la présentation</h2>
+      </div>
+
+      <div class="plan-grid">
+        <div class="plan-item" data-anim="left" style="--d:.28s">
+          <span class="plan-num">01</span><span class="plan-label">Origine des questions &amp; diagnostic stratégique</span>
+        </div>
+        <div class="plan-item" data-anim="right" style="--d:.34s">
+          <span class="plan-num">02</span><span class="plan-label">Revue de littérature</span>
+        </div>
+        <div class="plan-item" data-anim="left" style="--d:.4s">
+          <span class="plan-num">03</span><span class="plan-label">Problématique &amp; hypothèses</span>
+        </div>
+        <div class="plan-item" data-anim="right" style="--d:.46s">
+          <span class="plan-num">04</span><span class="plan-label">Démarche méthodologique</span>
+        </div>
+        <div class="plan-item" data-anim="left" style="--d:.52s">
+          <span class="plan-num">05</span><span class="plan-label">Résultats de la recherche terrain</span>
+        </div>
+        <div class="plan-item" data-anim="right" style="--d:.58s">
+          <span class="plan-num">06</span><span class="plan-label">Orientations stratégiques</span>
+        </div>
+      </div>
+
+      <div class="plan-legend" data-anim="fade" style="--d:.72s">
+        <span class="arrow">↳</span>
+        <span class="legend">D'une contrainte terrain vécue vers des orientations stratégiques applicables.</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== SLIDE 3 — ACCROCHE ===================== -->
+  <section class="slide" aria-label="Accroche et origine des questions">
+    <div class="stage">
+      <div class="hook-top" data-anim="fade" style="--d:.05s">
+        <span class="eyebrow">Origine des questions</span>
+      </div>
+      <p class="hook-accroche" data-anim style="--d:.15s">
+        L'ingénieur d'affaires en ESN passe une part croissante de son temps sur des <span class="u">tâches sans valeur commerciale directe</span>, pendant que la pression des grands comptes bancaires sur les coûts et les délais s'intensifie.
+      </p>
+
+      <div class="tension">
+        <div class="t-col" data-anim="left" style="--d:.34s">
+          <div class="t-head">
+            <span class="t-tag">Le temps réel du métier</span>
+          </div>
+          <div class="t-title">Là où passent les journées</div>
+          <ul class="t-list" style="margin-top:14px">
+            <li>Sourcing des profils</li>
+            <li>Qualification des besoins</li>
+            <li>Rédaction des réponses aux appels d'offres</li>
+            <li>Reporting</li>
+          </ul>
+        </div>
+
+        <div class="t-mid" data-anim="fade" style="--d:.5s"><span class="t-vs">vs</span></div>
+
+        <div class="t-col pressure" data-anim="right" style="--d:.42s">
+          <div class="t-head">
+            <span class="t-tag">La contrainte qui monte</span>
+          </div>
+          <div class="t-title">Ce qui se resserre</div>
+          <ul class="t-list" style="margin-top:14px">
+            <li>Effectifs sous tension</li>
+            <li>Exigences accrues des clients bancaires</li>
+            <li>Cycles commerciaux comprimés</li>
+          </ul>
+        </div>
+      </div>
+
+      <p class="hook-bascule" data-anim style="--d:.66s">
+        L'<b>IA générative</b> apparaît comme une réponse possible, dans un environnement bancaire parmi les plus contraints. <span class="rq">D'où la question de recherche.</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- ============ PLACEHOLDERS : temps 4 → 6 (à remplir avec le mémoire) ============ -->
+  <section class="slide ph" aria-label="Suite à venir">
+    <div class="stage">
+      <span class="ph-num" data-anim="fade" style="--d:.05s">02 · REVUE DE LITTÉRATURE</span>
+      <h2 class="ph-title" data-anim style="--d:.15s">La suite se construit avec ton mémoire</h2>
+      <p class="ph-sub" data-anim style="--d:.28s">
+        Revue de littérature, problématique &amp; hypothèses, méthodologie, résultats par hypothèse (dont le passage de 5 à 2 personnes en H1) et orientations stratégiques : envoie-moi le texte et je remplis les slides 4 à 20 dans ce même style.
+      </p>
+      <div style="margin-top:22px" data-anim="fade" style="--d:.4s">
+        <span class="ph-note">Slides 4 → 20 · en attente du contenu</span>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- HUD présentateur -->
+<div class="hud left">
+  <button class="btn" id="prev" aria-label="Slide précédente">‹</button>
+  <button class="btn" id="next" aria-label="Slide suivante">›</button>
+  <span class="sep">|</span>
+  <button class="btn" id="fs" aria-label="Plein écran" title="Plein écran (F)">⤢</button>
+</div>
+<div class="hud right counter"><b id="cur">1</b> <span class="sep">/</span> <span id="total">4</span></div>
+<div class="hint" id="hint"><kbd>→</kbd> / <kbd>Espace</kbd> avancer &nbsp;·&nbsp; <kbd>←</kbd> reculer &nbsp;·&nbsp; <kbd>F</kbd> plein écran</div>
+
+<script>
+  (function () {
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var index = 0;
+    var progress = document.getElementById('progress');
+    var curEl = document.getElementById('cur');
+    var hint = document.getElementById('hint');
+    document.getElementById('total').textContent = slides.length;
+
+    function show(i) {
+      index = Math.max(0, Math.min(slides.length - 1, i));
+      slides.forEach(function (s, k) { s.classList.toggle('is-active', k === index); });
+      var pct = slides.length > 1 ? (index / (slides.length - 1)) * 100 : 100;
+      progress.style.width = pct + '%';
+      curEl.textContent = index + 1;
+      if (index > 0 && hint) { hint.style.opacity = '0'; }
+    }
+    function next() { show(index + 1); }
+    function prev() { show(index - 1); }
+
+    document.addEventListener('keydown', function (e) {
+      switch (e.key) {
+        case 'ArrowRight': case ' ': case 'PageDown': e.preventDefault(); next(); break;
+        case 'ArrowLeft': case 'PageUp': e.preventDefault(); prev(); break;
+        case 'Home': e.preventDefault(); show(0); break;
+        case 'End': e.preventDefault(); show(slides.length - 1); break;
+        case 'f': case 'F': toggleFs(); break;
+      }
+    });
+
+    // Clic : moitié droite = suivant, moitié gauche = précédent (hors boutons)
+    document.getElementById('deck').addEventListener('click', function (e) {
+      if (e.target.closest('.btn')) return;
+      (e.clientX > window.innerWidth / 2) ? next() : prev();
+    });
+
+    // Swipe tactile
+    var x0 = null;
+    document.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 45) { dx < 0 ? next() : prev(); }
+      x0 = null;
+    }, { passive: true });
+
+    document.getElementById('next').addEventListener('click', function (e) { e.stopPropagation(); next(); });
+    document.getElementById('prev').addEventListener('click', function (e) { e.stopPropagation(); prev(); });
+    document.getElementById('fs').addEventListener('click', function (e) { e.stopPropagation(); toggleFs(); });
+
+    function toggleFs() {
+      if (!document.fullscreenElement) { (document.documentElement.requestFullscreen || function () {}).call(document.documentElement); }
+      else { document.exitFullscreen && document.exitFullscreen(); }
+    }
+
+    show(0);
+  })();
+</script>
